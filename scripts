@@ -1,0 +1,561 @@
+-- Murder Mystery 2 Exploit - Complete
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Feature states
+local ESP = false
+local AutoCollect = false
+local AutoKill = false
+local Speed = false
+local NoClip = false
+local ESPList = {}
+local connections = {}
+
+-- Build GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "Mrbypasser_MM2"
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local main = Instance.new("Frame")
+main.Size = UDim2.new(0, 450, 0, 380)
+main.Position = UDim2.new(0.5, -225, 0.5, -190)
+main.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+main.BorderSizePixel = 0
+main.Active = true
+main.Draggable = true
+
+-- Title bar
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 35)
+titleBar.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+titleBar.BorderSizePixel = 0
+
+local titleText = Instance.new("TextLabel")
+titleText.Size = UDim2.new(1, -40, 1, 0)
+titleText.Position = UDim2.new(0, 10, 0, 0)
+titleText.BackgroundTransparency = 1
+titleText.Text = "MrBypasser - Murder Mystery 2"
+titleText.TextColor3 = Color3.fromRGB(200, 200, 255)
+titleText.TextXAlignment = Enum.TextXAlignment.Left
+titleText.Font = Enum.Font.GothamBold
+titleText.TextSize = 16
+
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 30, 0, 30)
+closeBtn.Position = UDim2.new(1, -35, 0, 2.5)
+closeBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+closeBtn.BorderSizePixel = 0
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeBtn.TextSize = 16
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
+
+-- Content area
+local content = Instance.new("Frame")
+content.Size = UDim2.new(1, -20, 1, -50)
+content.Position = UDim2.new(0, 10, 0, 40)
+content.BackgroundColor3 = Color3.fromRGB(15, 15, 25)
+content.BorderSizePixel = 0
+
+-- Notification bar
+local notif = Instance.new("Frame")
+notif.Size = UDim2.new(1, 0, 0, 30)
+notif.Position = UDim2.new(0, 0, 0, -35)
+notif.BackgroundColor3 = Color3.fromRGB(40, 180, 80)
+notif.BorderSizePixel = 0
+notif.Visible = false
+
+local notifText = Instance.new("TextLabel")
+notifText.Size = UDim2.new(1, -10, 1, 0)
+notifText.Position = UDim2.new(0, 5, 0, 0)
+notifText.BackgroundTransparency = 1
+notifText.Text = ""
+notifText.TextColor3 = Color3.fromRGB(255, 255, 255)
+notifText.Font = Enum.Font.Gotham
+notifText.TextSize = 14
+notifText.TextXAlignment = Enum.TextXAlignment.Center
+
+-- Toggle button (when main is hidden)
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(0, 40, 0, 40)
+toggleBtn.Position = UDim2.new(0, 10, 0, 10)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+toggleBtn.BorderSizePixel = 0
+toggleBtn.Text = "MM2"
+toggleBtn.TextColor3 = Color3.fromRGB(200, 200, 255)
+toggleBtn.TextSize = 12
+toggleBtn.Font = Enum.Font.GothamBold
+toggleBtn.Visible = false
+toggleBtn.Draggable = true
+toggleBtn.MouseButton1Click:Connect(function()
+    main.Visible = true
+    toggleBtn.Visible = false
+end)
+
+-- Helper: notification
+local function notify(msg, dur)
+    dur = dur or 2.5
+    notif.Visible = true
+    notifText.Text = msg
+    task.wait(dur)
+    notif.Visible = false
+end
+
+-- Helper: create toggle row
+local function addToggle(y, label, callback)
+    local row = Instance.new("Frame")
+    row.Size = UDim2.new(1, -10, 0, 32)
+    row.Position = UDim2.new(0, 5, 0, y)
+    row.BackgroundColor3 = Color3.fromRGB(25, 25, 38)
+    row.BorderSizePixel = 0
+    
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(0, 310, 1, 0)
+    lbl.Position = UDim2.new(0, 8, 0, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = label
+    lbl.TextColor3 = Color3.fromRGB(200, 200, 220)
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Font = Enum.Font.Gotham
+    lbl.TextSize = 14
+    
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 50, 0, 22)
+    btn.Position = UDim2.new(1, -60, 0.5, -11)
+    btn.BackgroundColor3 = Color3.fromRGB(80, 80, 90)
+    btn.BorderSizePixel = 0
+    btn.Text = "OFF"
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.TextSize = 12
+    btn.Font = Enum.Font.GothamBold
+    
+    local state = false
+    btn.MouseButton1Click:Connect(function()
+        state = not state
+        if state then
+            btn.BackgroundColor3 = Color3.fromRGB(50, 180, 80)
+            btn.Text = "ON"
+        else
+            btn.BackgroundColor3 = Color3.fromRGB(80, 80, 90)
+            btn.Text = "OFF"
+        end
+        pcall(callback, state)
+    end)
+    
+    lbl.Parent = row
+    btn.Parent = row
+    row.Parent = content
+    return row
+end
+
+-- Helper: create button
+local function addButton(y, label, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -10, 0, 30)
+    btn.Position = UDim2.new(0, 5, 0, y)
+    btn.BackgroundColor3 = Color3.fromRGB(50, 70, 120)
+    btn.BorderSizePixel = 0
+    btn.Text = label
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.TextSize = 14
+    btn.Font = Enum.Font.Gotham
+    
+    btn.MouseButton1Down:Connect(function()
+        btn.BackgroundColor3 = Color3.fromRGB(30, 50, 90)
+    end)
+    btn.MouseButton1Up:Connect(function()
+        btn.BackgroundColor3 = Color3.fromRGB(50, 70, 120)
+    end)
+    btn.MouseLeave:Connect(function()
+        btn.BackgroundColor3 = Color3.fromRGB(50, 70, 120)
+    end)
+    btn.MouseButton1Click:Connect(function()
+        pcall(callback)
+    end)
+    
+    btn.Parent = content
+    return btn
+end
+
+-- Populate UI
+addToggle(5, "ESP - See Roles Through Walls", function(state) ESP = state; if state then enableESP() else disableESP() end; notify(state and "ESP ON" or "ESP OFF") end)
+addToggle(40, "Auto Collect - Coins, Gun, Knife", function(state) AutoCollect = state; if state then startCollect() else stopCollect() end; notify(state and "Auto Collect ON" or "Auto Collect OFF") end)
+addToggle(75, "Auto Kill - Requires Knife", function(state) AutoKill = state; if state then startKill() else stopKill() end; notify(state and "Auto Kill ON" or "Auto Kill OFF") end)
+addToggle(110, "Speed - WalkSpeed 60", function(state) Speed = state; if state then startSpeed() else stopSpeed() end; notify(state and "Speed ON" or "Speed OFF") end)
+addToggle(145, "No Clip - Walk Through Walls", function(state) NoClip = state; if state then startNoClip() else stopNoClip() end; notify(state and "No Clip ON" or "No Clip OFF") end)
+
+addButton(185, "Teleport to Gun Drop", function()
+    local g = Workspace:FindFirstChild("GunDrop", true)
+    if g and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+        LocalPlayer.Character.HumanoidRootPart.CFrame = g.CFrame * CFrame.new(0, 3, 0)
+        notify("Teleported to Gun")
+    else
+        notify("No gun drop found")
+    end
+end)
+
+addButton(222, "Teleport to Knife Drop", function()
+    local k = Workspace:FindFirstChild("KnifeDrop", true)
+    if k and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+        LocalPlayer.Character.HumanoidRootPart.CFrame = k.CFrame * CFrame.new(0, 3, 0)
+        notify("Teleported to Knife")
+    else
+        notify("No knife drop found")
+    end
+end)
+
+addButton(259, "Teleport to Random Player", function()
+    local targets = {}
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+            table.insert(targets, p)
+        end
+    end
+    if #targets > 0 then
+        local t = targets[math.random(1, #targets)]
+        LocalPlayer.Character.HumanoidRootPart.CFrame = t.Character.HumanoidRootPart.CFrame * CFrame.new(0, 3, 3)
+        notify("Teleported to " .. t.Name)
+    else
+        notify("No players found")
+    end
+end)
+
+addButton(296, "Kill All (Murderer Only)", function()
+    local ch = LocalPlayer.Character
+    if not ch then return end
+    local root = ch:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    local knife = ch:FindFirstChild("Knife")
+    if not knife then notify("You need the knife!"); return end
+    
+    local count = 0
+    for _, p in pairs(Players:GetPlayers()) do
+        if p == LocalPlayer then continue end
+        local pc = p.Character
+        if not pc then continue end
+        local pr = pc:FindFirstChild("HumanoidRootPart")
+        if not pr then continue end
+        local ph = pc:FindFirstChild("Humanoid")
+        if not ph or ph.Health <= 0 then continue end
+        
+        root.CFrame = pr.CFrame * CFrame.new(0, 0, 2)
+        task.wait(0.05)
+        knife:Activate()
+        task.wait(0.1)
+        count = count + 1
+    end
+    notify("Killed " .. count .. " players")
+end)
+
+-- Keybind
+UserInputService.InputBegan:Connect(function(input, gp)
+    if gp then return end
+    if input.KeyCode == Enum.KeyCode.RightShift then
+        main.Visible = not main.Visible
+        toggleBtn.Visible = not main.Visible
+    end
+end)
+
+-- Parent everything in correct order
+titleText.Parent = titleBar
+closeBtn.Parent = titleBar
+notifText.Parent = notif
+notif.Parent = main
+titleBar.Parent = main
+content.Parent = main
+main.Parent = gui
+toggleBtn.Parent = gui
+gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+notify("Mrbypasser MM2 Loaded - Press RightShift to toggle", 4)
+
+-- ====== CORE FUNCTIONS ======
+
+function getRole(plr)
+    if plr == LocalPlayer then return "Local" end
+    local bp = plr.Backpack
+    local ch = plr.Character
+    if (bp and bp:FindFirstChild("Knife")) or (ch and ch:FindFirstChild("Knife")) then return "Murderer" end
+    if (bp and bp:FindFirstChild("Gun")) or (ch and ch:FindFirstChild("Gun")) then return "Sheriff" end
+    return "Innocent"
+end
+
+function createESP(plr)
+    if plr == LocalPlayer then return end
+    if ESPList[plr] then return end
+    local ch = plr.Character
+    if not ch then return end
+    local head = ch:FindFirstChild("Head")
+    if not head then return end
+    
+    local fld = Instance.new("Folder")
+    fld.Name = "ESP"
+    
+    -- Name billboard
+    local bb = Instance.new("BillboardGui")
+    bb.Adornee = head
+    bb.Size = UDim2.new(0, 200, 0, 50)
+    bb.StudsOffset = Vector3.new(0, 3, 0)
+    bb.AlwaysOnTop = true
+    
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, 0, 1, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.TextStrokeTransparency = 0.3
+    lbl.TextScaled = true
+    lbl.Font = Enum.Font.GothamBold
+    
+    local r = getRole(plr)
+    if r == "Murderer" then
+        lbl.TextColor3 = Color3.fromRGB(255, 50, 50)
+        lbl.Text = "🔪 " .. plr.Name .. " [MURDERER]"
+    elseif r == "Sheriff" then
+        lbl.TextColor3 = Color3.fromRGB(50, 150, 255)
+        lbl.Text = "🔫 " .. plr.Name .. " [SHERIFF]"
+    else
+        lbl.TextColor3 = Color3.fromRGB(50, 255, 50)
+        lbl.Text = "🟢 " .. plr.Name .. " [INNOCENT]"
+    end
+    lbl.Parent = bb
+    
+    -- Highlight
+    local hl = Instance.new("Highlight")
+    hl.Adornee = ch
+    hl.FillTransparency = 0.65
+    hl.OutlineTransparency = 0.1
+    if r == "Murderer" then
+        hl.FillColor = Color3.fromRGB(255, 0, 0)
+        hl.OutlineColor = Color3.fromRGB(255, 50, 50)
+    elseif r == "Sheriff" then
+        hl.FillColor = Color3.fromRGB(0, 100, 255)
+        hl.OutlineColor = Color3.fromRGB(50, 150, 255)
+    else
+        hl.FillColor = Color3.fromRGB(0, 255, 50)
+        hl.OutlineColor = Color3.fromRGB(50, 255, 100)
+    end
+    
+    -- Distance
+    local dbb = Instance.new("BillboardGui")
+    dbb.Adornee = head
+    dbb.Size = UDim2.new(0, 100, 0, 25)
+    dbb.StudsOffset = Vector3.new(0, 1, 0)
+    dbb.AlwaysOnTop = true
+    
+    local dtxt = Instance.new("TextLabel")
+    dtxt.Size = UDim2.new(1, 0, 1, 0)
+    dtxt.BackgroundTransparency = 1
+    dtxt.TextColor3 = Color3.fromRGB(255, 255, 255)
+    dtxt.TextStrokeTransparency = 0.5
+    dtxt.TextScaled = true
+    dtxt.Font = Enum.Font.Gotham
+    dtxt.Text = "0 studs"
+    dtxt.Parent = dbb
+    
+    -- Tracer
+    local tracer = Instance.new("Part")
+    tracer.Anchored = true
+    tracer.CanCollide = false
+    tracer.Transparency = 0.4
+    tracer.Material = Enum.Material.Neon
+    tracer.BrickColor = BrickColor.new("Bright red")
+    tracer.Size = Vector3.new(0.1, 0.1, 1)
+    
+    bb.Parent = fld
+    hl.Parent = fld
+    dbb.Parent = fld
+    tracer.Parent = fld
+    fld.Parent = ch
+    
+    ESPList[plr] = {folder = fld, label = lbl, highlight = hl, dist = dtxt, tracer = tracer}
+end
+
+function removeESP(plr)
+    if ESPList[plr] then
+        if ESPList[plr].folder and ESPList[plr].folder.Parent then
+            ESPList[plr].folder:Destroy()
+        end
+        ESPList[plr] = nil
+    end
+end
+
+function enableESP()
+    for _, plr in pairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer then createESP(plr) end
+    end
+    
+    task.spawn(function()
+        while ESP do
+            task.wait(0.1)
+            for plr, data in pairs(ESPList) do
+                local ch = plr.Character
+                if not ch or not ch:FindFirstChild("HumanoidRootPart") then
+                    removeESP(plr)
+                    continue
+                end
+                local myRoot = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+                if not myRoot then continue end
+                local pRoot = ch:FindFirstChild("HumanoidRootPart")
+                local dist = (pRoot.Position - myRoot.Position).Magnitude
+                if data.dist then data.dist.Text = math.floor(dist) .. " studs" end
+                if data.tracer then
+                    data.tracer.CFrame = CFrame.lookAt(myRoot.Position, pRoot.Position) * CFrame.new(0, 0, -dist/2)
+                    data.tracer.Size = Vector3.new(0.1, 0.1, dist)
+                end
+                local r = getRole(plr)
+                if r == "Murderer" then
+                    if data.label then
+                        data.label.TextColor3 = Color3.fromRGB(255, 50, 50)
+                        data.label.Text = "🔪 " .. plr.Name .. " [MURDERER]"
+                    end
+                    if data.highlight then data.highlight.FillColor = Color3.fromRGB(255, 0, 0) end
+                elseif r == "Sheriff" then
+                    if data.label then
+                        data.label.TextColor3 = Color3.fromRGB(50, 150, 255)
+                        data.label.Text = "🔫 " .. plr.Name .. " [SHERIFF]"
+                    end
+                    if data.highlight then data.highlight.FillColor = Color3.fromRGB(0, 100, 255) end
+                end
+            end
+        end
+    end)
+end
+
+function disableESP()
+    for plr, _ in pairs(ESPList) do removeESP(plr) end
+end
+
+-- Player events for ESP
+Players.PlayerAdded:Connect(function(p)
+    p.CharacterAdded:Connect(function()
+        task.wait(0.5)
+        if ESP then createESP(p) end
+    end)
+end)
+Players.PlayerRemoving:Connect(function(p)
+    if ESP then removeESP(p) end
+end)
+
+-- Auto Collect
+function startCollect()
+    connections.collect = RunService.Heartbeat:Connect(function()
+        if not AutoCollect then return end
+        local ch = LocalPlayer.Character
+        if not ch then return end
+        local root = ch:FindFirstChild("HumanoidRootPart")
+        if not root then return end
+        for _, v in pairs(Workspace:GetDescendants()) do
+            if v:IsA("BasePart") and v.CanCollide then
+                local dist = (v.Position - root.Position).Magnitude
+                if dist < 60 then
+                    if v.Name == "Coin" then
+                        firetouchinterest(root, v, 0)
+                        task.wait()
+                        firetouchinterest(root, v, 1)
+                    elseif v.Name == "GunDrop" then
+                        firetouchinterest(root, v, 0)
+                        task.wait()
+                        firetouchinterest(root, v, 1)
+                    elseif v.Name == "KnifeDrop" then
+                        firetouchinterest(root, v, 0)
+                        task.wait()
+                        firetouchinterest(root, v, 1)
+                    end
+                end
+            end
+        end
+    end)
+end
+
+function stopCollect()
+    if connections.collect then connections.collect:Disconnect(); connections.collect = nil end
+end
+
+-- Auto Kill
+function startKill()
+    connections.kill = RunService.Heartbeat:Connect(function()
+        if not AutoKill then return end
+        local ch = LocalPlayer.Character
+        if not ch then return end
+        local root = ch:FindFirstChild("HumanoidRootPart")
+        if not root then return end
+        local knife = ch:FindFirstChild("Knife")
+        if not knife then return end
+        
+        local nearest, nearestDist = nil, math.huge
+        for _, p in pairs(Players:GetPlayers()) do
+            if p == LocalPlayer then continue end
+            local pc = p.Character
+            if not pc then continue end
+            local pr = pc:FindFirstChild("HumanoidRootPart")
+            if not pr then continue end
+            local ph = pc:FindFirstChild("Humanoid")
+            if not ph or ph.Health <= 0 then continue end
+            local d = (pr.Position - root.Position).Magnitude
+            if d < nearestDist then nearestDist = d; nearest = pr end
+        end
+        if nearest and nearestDist < 20 then
+            root.CFrame = nearest.CFrame * CFrame.new(0, 0, 2)
+            task.wait(0.05)
+            knife:Activate()
+        end
+    end)
+end
+
+function stopKill()
+    if connections.kill then connections.kill:Disconnect(); connections.kill = nil end
+end
+
+-- Speed
+function startSpeed()
+    connections.speed = RunService.Heartbeat:Connect(function()
+        if not Speed then return end
+        local ch = LocalPlayer.Character
+        if ch then
+            local hum = ch:FindFirstChild("Humanoid")
+            if hum then hum.WalkSpeed = 60 end
+        end
+    end)
+end
+
+function stopSpeed()
+    if connections.speed then connections.speed:Disconnect(); connections.speed = nil end
+    local ch = LocalPlayer.Character
+    if ch then
+        local hum = ch:FindFirstChild("Humanoid")
+        if hum then hum.WalkSpeed = 16 end
+    end
+end
+
+-- No Clip
+function startNoClip()
+    connections.noclip = RunService.Stepped:Connect(function()
+        if not NoClip then return end
+        local ch = LocalPlayer.Character
+        if ch then
+            for _, p in pairs(ch:GetChildren()) do
+                if p:IsA("BasePart") then p.CanCollide = false end
+            end
+        end
+    end)
+end
+
+function stopNoClip()
+    if connections.noclip then connections.noclip:Disconnect(); connections.noclip = nil end
+end
+
+-- Spawn protection bypass
+task.spawn(function()
+    while task.wait(5) do
+        pcall(function()
+            for _, v in pairs(Workspace:GetDescendants()) do
+                if v.Name == "SpawnProtection" and v:IsA("BoolValue") then v.Value = false end
+                if v.Name == "ForceField" and v:IsA("ForceField") then v:Destroy() end
+            end
+        end)
+    end
+end)
